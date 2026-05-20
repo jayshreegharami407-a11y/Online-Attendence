@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>School Attendance 3D - Offline</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', sans-serif; background: linear-gradient(135deg, #0f172a, #1e1b4b, #312e81); color: white; min-height: 100vh; perspective: 1000px; }
+       .setup-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.98); backdrop-filter: blur(20px); z-index: 9999; display: flex; align-items: center; justify-content: center; overflow-y: auto; padding: 20px; }
+       .setup-box { background: rgba(30,27,75,0.9); padding: 40px; border-radius: 24px; border: 2px solid rgba(99,102,241,0.5); max-width: 550px; width: 100%; box-shadow: 0 0 60px rgba(99,102,241,0.4); transform: rotateX(5deg); }
+       .setup-title { font-family: 'Orbitron', sans-serif; font-size: 30px; font-weight: 900; text-align: center; margin-bottom: 15px; color: #a5b4fc; text-shadow: 0 0 20px rgba(99,102,241,0.6); }
+       .setup-subtitle { text-align: center; color: #c7d2fe; margin-bottom: 25px; font-size: 14px; line-height: 1.6; }
+       .header { background: rgba(99,102,241,0.2); backdrop-filter: blur(20px); padding: 20px 5%; text-align: center; border-bottom: 2px solid rgba(99,102,241,0.5); box-shadow: 0 0 40px rgba(99,102,241,0.3); position: relative; }
+       .header h1 { font-family: 'Orbitron', sans-serif; font-size: 28px; font-weight: 900; text-shadow: 0 0 20px rgba(99,102,241,0.8); }
+       .school-name { font-size: 14px; color: #c7d2fe; margin-top: 5px; }
+       .reset-btn { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); background: rgba(239,68,68,0.3); border: 1px solid #ef4444; padding: 8px 16px; border-radius: 10px; font-size: 12px; cursor: pointer; font-weight: 700; }
+       .container { max-width: 1400px; margin: 25px auto; padding: 0 20px; }
+       .tabs { display: flex; gap: 10px; margin-bottom: 25px; flex-wrap: wrap; }
+       .tab { flex: 1; min-width: 100px; padding: 14px 10px; background: rgba(30,27,75,0.6); border: 2px solid rgba(99,102,241,0.3); border-radius: 14px; font-weight: 700; cursor: pointer; text-align: center; transition: 0.3s; font-size: 13px; }
+       .tab:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(99,102,241,0.3); }
+       .tab.active { background: linear-gradient(135deg, #6366f1, #4f46e5); border-color: #818cf8; box-shadow: 0 0 30px rgba(99,102,241,0.6); transform: translateZ(10px); }
+       .section { display: none; }
+       .section.active { display: block; animation: fadeIn3D 0.5s; }
+        @keyframes fadeIn3D { from { opacity: 0; transform: translateY(20px) rotateX(-10deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+       .glass-box { background: rgba(30,27,75,0.7); backdrop-filter: blur(20px); padding: 25px; border-radius: 20px; border: 2px solid rgba(99,102,241,0.3); margin-bottom: 20px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+       .section-title { font-family: 'Orbitron', sans-serif; font-size: 22px; font-weight: 900; margin-bottom: 20px; text-align: center; color: #a5b4fc; }
+       .form-group { margin-bottom: 18px; }
+       .form-group label { display: block; font-weight: 700; margin-bottom: 8px; color: #c7d2fe; font-size: 13px; text-transform: uppercase; }
+       .form-group input { width: 100%; padding: 14px; border: 2px solid rgba(99,102,241,0.4); border-radius: 12px; font-size: 15px; background: rgba(15,23,42,0.8); color: white; font-weight: 600; }
+       .form-group input:focus { outline: none; border-color: #818cf8; box-shadow: 0 0 20px rgba(129,140,248,0.4); }
+       .form-group small { color: #94a3b8; display: block; margin-top: 5px; font-size: 12px; }
+       .btn { background: linear-gradient(135deg, #6366f1, #4f46e5); color: white; border: none; padding: 15px; border-radius: 12px; font-weight: 800; cursor: pointer; width: 100%; font-size: 16px; box-shadow: 0 0 25px rgba(99,102,241,0.5); font-family: 'Orbitron', sans-serif; margin-top: 10px; }
+       .btn:hover { transform: translateY(-3px); box-shadow: 0 0 35px rgba(99,102,241,0.7); }
+       .btn-wa { background: linear-gradient(135deg, #25d366, #128c7e); }
+       .student-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; margin-top: 20px; }
+       .student-card { background: rgba(15,23,42,0.6); padding: 18px; border-radius: 16px; border: 2px solid rgba(99,102,241,0.3); transition: 0.4s; }
+       .student-card:hover { border-color: #818cf8; transform: translateY(-5px); box-shadow: 0 15px 35px rgba(99,102,241,0.4); }
+       .student-card.absent-today { border-color: #ef4444; box-shadow: 0 0 20px rgba(239,68,68,0.3); }
+       .student-name { font-size: 18px; font-weight: 700; color: #e0e7ff; margin-bottom: 10px; }
+       .attendance-btns { display: flex; gap: 8px; margin-top: 12px; }
+       .btn-small { flex: 1; padding: 10px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13px; }
+       .btn-p { background: #22c55e; color: white; }
+       .btn-a { background: #ef4444; color: white; }
+       .chart-container { background: rgba(15,23,42,0.6); padding: 20px; border-radius: 16px; margin-top: 20px; height: 400px; }
+       .absent-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: rgba(15,23,42,0.6); border-radius: 10px; margin-bottom: 10px; flex-wrap: wrap; gap: 10px; }
+       .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 15px 0; }
+       .stat-box { background: rgba(99,102,241,0.1); padding: 15px; border-radius: 12px; text-align: center; border: 1px solid rgba(99,102,241,0.3); }
+       .stat-num { font-size: 28px; font-weight: 900; font-family: 'Orbitron', sans-serif; }
+       .stat-label { font-size: 12px; color: #cbd5e1; margin-top: 5px; }
+       .info-card { background: rgba(99,102,241,0.1); border: 2px solid rgba(99,102,241,0.3); padding: 15px; border-radius: 12px; margin-top: 15px; }
+    </style>
+</head>
+<body>
+    <div class="setup-screen" id="setupScreen">
+        <div class="setup-box">
+            <div class="setup-title">🏫 SCHOOL REGISTER</div>
+            <div class="setup-subtitle">Ek baar register karo, phone me save ho jayega.<br>Offline bhi chalega!</div>
+            <div class="form-group">
+                <label>School Name *</label>
+                <input type="text" id="setupSchoolName" placeholder="Ex: Delhi Public School">
+            </div>
+            <div class="form-group">
+                <label>Class/Section *</label>
+                <input type="text" id="setupClassName" placeholder="Ex: 10th A">
+            </div>
+            <div class="form-group">
+                <label>Teacher Name *</label>
+                <input type="text" id="setupTeacherName" placeholder="Ex: Mrs. Sharma">
+            </div>
+            <button class="btn" onclick="completeSetup()">✅ REGISTER SCHOOL</button>
+            <div class="info-card">
+                <p><strong>💡 10 Students Already Added:</strong><br>
+                Priya, Isha, Rahul, Amit, Neha, Vikash, Sneha, Rohan, Anjali, Karan</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="header">
+        <button class="reset-btn" onclick="resetSchool()">🔄 Reset</button>
+        <h1 id="headerTitle">📊 ATTENDANCE 3D</h1>
+        <div class="school-name" id="schoolInfo"></div>
+    </div>
+
+    <div class="container">
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('mark')">📝 Mark</div>
+            <div class="tab" onclick="switchTab('monthly')">📅 Monthly</div>
+            <div class="tab" onclick="switchTab('absent')">📱 SMS</div>
+            <div class="tab" onclick="switchTab('search')">🔍 Search</div>
+            <div class="tab" onclick="switchTab('add')">➕ Add</div>
+            <div class="tab" onclick="switchTab('export')">💾 Export</div>
+        </div>
+
+        <div class="section active" id="mark">
+            <div class="glass-box">
+                <div class="section-title">📝 DAILY ATTENDANCE</div>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-num" style="color: #4ade80;" id="todayPresent">0</div>
+                        <div class="stat-label">Present Today</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num" style="color: #f87171;" id="todayAbsent">0</div>
+                        <div class="stat-label">Absent Today</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num" style="color: #a5b4fc;" id="totalStudents">10</div>
+                        <div class="stat-label">Total Students</div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Select Date</label>
+                    <input type="date" id="attDate">
+                </div>
+                <div class="student-grid" id="studentList"></div>
+            </div>
+        </div>
+
+        <div class="section" id="monthly">
+            <div class="glass-box">
+                <div class="section-title">📊 MONTHLY 3D REPORT</div>
+                <div class="form-group">
+                    <label>Select Month</label>
+                    <input type="month" id="monthSelect">
+                </div>
+                <button class="btn" onclick="generateMonthly()">📈 Generate Report</button>
+                <div class="chart-container">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="absent">
+            <div class="glass-box">
+                <div class="section-title">📱 ABSENT STUDENTS ALERT</div>
+                <div class="form-group">
+                    <label>Select Date</label>
+                    <input type="date" id="smsDate">
+                </div>
+                <button class="btn" onclick="loadAbsentList()">🔍 Load Absent Students</button>
+                <div id="absentList"></div>
+            </div>
+        </div>
+
+        <div class="section" id="search">
+            <div class="glass-box">
+                <div class="section-title">🔍 STUDENT FULL RECORD</div>
+                <div class="form-group">
+                    <label>Student Name</label>
+                    <input type="text" id="searchName" placeholder="Type student name">
+                </div>
+                <button class="btn" onclick="searchStudent()">🔎 SHOW RECORD</button>
+                <div id="searchResults"></div>
+            </div>
+        </div>
+
+        <div class="section" id="add">
+            <div class="glass-box">
+                <div class="section-title">➕ ADD NEW STUDENT</div>
+                <div class="form-group"><label>Name *</label><input type="text" id="newName" placeholder="Student full name"></div>
+                <div class="form-group"><label>Roll No *</label><input type="number" id="newRoll" placeholder="Roll number"></div>
+                <div class="form-group"><label>Parent Phone *</label><input type="text" id="newPhone" placeholder="91XXXXXXXXXX"></div>
+                <button class="btn" onclick="addStudent()">✅ ADD STUDENT</button>
+            </div>
+        </div>
+
+        <div class="section" id="export">
+            <div class="glass-box">
+                <div class="section-title">💾 BACKUP & EXPORT</div>
+                <div class="info-card">
+                    <p><strong>💡 Data Safe Rakho:</strong><br>
+                    Tera sara data is phone me save hai. Backup ke liye export kar le.</p>
+                </div>
+                <button class="btn" onclick="exportData()">📥 DOWNLOAD BACKUP JSON</button>
+                <button class="btn" onclick="exportCSV()">📊 DOWNLOAD EXCEL CSV</button>
+                <div class="form-group" style="margin-top:20px;">
+                    <label>Import Backup</label>
+                    <input type="file" id="importFile" accept=".json">
+                </div>
+                <button class="btn" onclick="importData()">📤 RESTORE BACKUP</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let schoolData = { schoolName: "", className: "", teacherName: "", students: [] };
+
+        const defaultStudents = [
+            { id: 1, name: " Isha Choudhary", roll: 1, phone: "7006800957", attendance: {} },
+            { id: 2, name: "Deepika Lahoria", roll: 2, phone: "8082301775", attendance: {} },
+            { id: 3, name: "Palak verma", roll: 3, phone: "9086507584", attendance: {} },
+            { id: 4, name: "Saira Bano", roll: 4, phone: "7889752722", attendance: {} },
+            { id: 5, name: "Neegita bhagat", roll: 5, phone: "7051664068", attendance: {} },
+            { id: 6, name: "Tanvi Sharma", roll: 6, phone: "9797463572", attendance: {} },
+            { id: 7, name: "Sneha Patel", roll: 7, phone: "919876543207", attendance: {} },
+            { id: 8, name: "Rohan Verma", roll: 8, phone: "919876543208", attendance: {} },
+            { id: 9, name: "Anjali Mehta", roll: 9, phone: "919876543209", attendance: {} },
+            { id: 10, name: "Karan Singh", roll: 10, phone: "919876543210", attendance: {} }
+        ];
+
+        let monthlyChart = null;
+
+        window.onload = () => {
+            const saved = localStorage.getItem('schoolDataOffline');
+            if(saved) {
+                schoolData = JSON.parse(saved);
+                document.getElementById('setupScreen').style.display = 'none';
+                initializeApp();
+            }
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('attDate').value = today;
+            document.getElementById('monthSelect').value = new Date().toISOString().slice(0, 7);
+            document.getElementById('smsDate').value = today;
+        }
+
+        function completeSetup() {
+            const schoolName = document.getElementById('setupSchoolName').value.trim();
+            const className = document.getElementById('setupClassName').value.trim();
+            const teacherName = document.getElementById('setupTeacherName').value.trim();
+            if(!schoolName ||!className ||!teacherName) {
+                alert('Saare fields bharo!');
+                return;
+            }
+            schoolData = { schoolName, className, teacherName, students: JSON.parse(JSON.stringify(defaultStudents)) };
+            saveData();
+            document.getElementById('setupScreen').style.display = 'none';
+            initializeApp();
+            alert('✅ School Registered Successfully! Data phone me save ho gaya.');
+        }
+
+        function resetSchool() {
+            if(confirm('Kya tu naya school register karna chahti hai?\n\nPurana data delete ho jayega!')) {
+                localStorage.removeItem('schoolDataOffline');
+                location.reload();
+            }
+        }
+
+        function initializeApp() {
+            document.getElementById('headerTitle').innerText = `📊 ${schoolData.schoolName}`;
+            document.getElementById('schoolInfo').innerText = `${schoolData.className} | Teacher: ${schoolData.teacherName}`;
+            loadStudents();
+        }
+
+        function saveData() {
+            localStorage.setItem('schoolDataOffline', JSON.stringify(schoolData));
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            const tabs = ['mark','monthly','absent','search','add','export'];
+            document.querySelectorAll('.tab')[tabs.indexOf(tab)].classList.add('active');
+            document.getElementById(tab).classList.add('active');
+            if(tab === 'mark') loadStudents();
+        }
+
+        function loadStudents() {
+            const date = document.getElementById('attDate').value || new Date().toISOString().split('T')[0];
+            document.getElementById('attDate').value = date;
+            updateTodayStats(date);
+            const list = document.getElementById('studentList');
+            list.innerHTML = schoolData.students.map(s => {
+                const status = s.attendance?.[date] || '';
+                const isAbsent = status === 'A';
+                return `
+                    <div class="student-card ${isAbsent? 'absent-today' : ''}">
+                        <div class="student-name">${s.name}</div>
+                        <div style="color: #94a3b8; font-size: 13px;">Roll: ${s.roll}</div>
+                        <div style="color: #c7d2fe; font-size: 12px; margin-top: 5px;">📱 ${s.phone}</div>
+                        <div class="attendance-btns">
+                            <button class="btn-small btn-p" onclick="markAttendance(${s.id}, 'P')">✓ Present</button>
+                            <button class="btn-small btn-a" onclick="markAttendance(${s.id}, 'A')">✗ Absent</button>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function updateTodayStats(date) {
+            let present = 0, absent = 0;
+            schoolData.students.forEach(s => {
+                if(s.attendance?.[date] === 'P') present++;
+                if(s.attendance?.[date] === 'A') absent++;
+            });
+            document.getElementById('todayPresent').innerText = present;
+            document.getElementById('todayAbsent').innerText = absent;
+            document.getElementById('totalStudents').innerText = schoolData.students.length;
+        }
+
+        function markAttendance(studentId, status) {
+            const date = document.getElementById('attDate').value;
+            const student = schoolData.students.find(s => s.id === studentId);
+            if(!student.attendance) student.attendance = {};
+            student.attendance[date] = status;
+            saveData();
+            loadStudents();
+        }
+
+        function generateMonthly() {
+            const month = document.getElementById('monthSelect').value;
+            if(!month) return alert('Month select karo!');
+            const [year, mon] = month.split('-');
+            const daysInMonth = new Date(year, mon, 0).getDate();
+            const labels = [], presentData = [], absentData = [];
+            for(let d = 1; d <= daysInMonth; d++) {
+                const date = `${year}-${mon}-${String(d).padStart(2, '0')}`;
+                let p = 0, a = 0;
+                schoolData.students.forEach(s => {
+                    if(s.attendance?.[date] === 'P') p++;
+                    if(s.attendance?.[date] === 'A') a++;
+                });
+                if(p > 0 || a > 0) {
+                    labels.push(d);
+                    presentData.push(p);
+                    absentData.push(a);
+                }
+            }
+            if(monthlyChart) monthlyChart.destroy();
+            const ctx = document.getElementById('monthlyChart').getContext('2d');
+            monthlyChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Present', data: presentData, backgroundColor: 'rgba(34, 197, 94, 0.8)', borderRadius: 8 },
+                        { label: 'Absent', data: absentData, backgroundColor: 'rgba(239, 68, 68, 0.8)', borderRadius: 8 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: 'white', font: { weight: 'bold' } } } },
+                    scales: {
+                        y: { ticks: { color: 'white' }, grid: { color: 'rgba(99, 102, 241, 0.2)' } },
+                        x: { ticks: { color: 'white' }, grid: { color: 'rgba(99, 102, 241, 0.2)' } }
+                    }
+                }
+            });
+        }
+
+        function loadAbsentList() {
+            const date = document.getElementById('smsDate').value;
+            if(!date) return alert('Date select karo!');
+            const absents = schoolData.students.filter(s => s.attendance?.[date] === 'A');
+            const list = document.getElementById('absentList');
+            if(absents.length === 0) {
+                list.innerHTML = `<div style="text-align:center;padding:40px;color:#4ade80;"><h3>✅ Sab Present Hain!</h3></div>`;
+                return;
+            }
+            list.innerHTML = `
+                <div class="absent-list">
+                    <h3 style="color:#f87171;margin-bottom:15px;">❌ Absent Students - ${date}</h3>
+                    ${absents.map(s => `
+                        <div class="absent-item">
+                            <div>
+                                <strong>${s.name}</strong><br>
+                                <small style="color:#c7d2fe;">Roll: ${s.roll} | 📱 ${s.phone}</small>
+                            </div>
+                            <button class="btn-small btn-wa" onclick="sendWhatsApp('${s.phone}', '${s.name}', '${date}')">📱 WhatsApp</button>
+                        </div>
+                    `).join('')}
+                </div>`;
+        }
+
+        function sendWhatsApp(phone, name, date) {
+            const msg = `Respected Parent,%0A%0AYour child ${name} was ABSENT on ${date} in ${schoolData.schoolName}, Class ${schoolData.className}.%0A%0APlease contact school if this was not informed.%0A%0AThanks%0A${schoolData.teacherName}`;
+            window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+        }
+
+        function searchStudent() {
+            const name = document.getElementById('searchName').value.trim().toLowerCase();
+            if(!name) return alert('Name daalo!');
+            const student = schoolData.students.find(s => s.name.toLowerCase().includes(name));
+            if(!student) return document.getElementById('searchResults').innerHTML = `<div style="text-align:center;padding:40px;color:#f87171;">❌ Student nahi mila</div>`;
+            let totalP = 0, totalA = 0;
+            Object.values(student.attendance || {}).forEach(s => {
+                if(s === 'P') totalP++;
+                if(s === 'A') totalA++;
+            });
+            const totalDays = totalP + totalA;
+            const percentage = totalDays > 0? ((totalP/totalDays)*100).toFixed(1) : 0;
+            document.getElementById('searchResults').innerHTML = `
+                <div class="glass-box">
+                    <h3 style="color:#a5b4fc;text-align:center;margin-bottom:20px;">📊 ${student.name}</h3>
+                    <div class="stats-grid">
+                        <div class="stat-box"><div class="stat-num" style="color:#4ade80;">${totalP}</div><div class="stat-label">Present</div></div>
+                        <div class="stat-box"><div class="stat-num" style="color:#f87171;">${totalA}</div><div class="stat-label">Absent</div></div>
+                        <div class="stat-box"><div class="stat-num" style="color:#a5b4fc;">${percentage}%</div><div class="stat-label">Attendance</div></div>
+                    </div>
+                    <p style="text-align:center;color:#c7d2fe;margin-top:15px;">Roll: ${student.roll} | Phone: ${student.phone}</p>
+                </div>`;
+        }
+
+        function addStudent() {
+            const name = document.getElementById('newName').value.trim();
+            const roll = parseInt(document.getElementById('newRoll').value);
+            const phone = document.getElementById('newPhone').value.trim();
+            if(!name ||!roll ||!phone) return alert('Saare fields bharo!');
+            const newId = schoolData.students.length > 0? Math.max(...schoolData.students.map(s => s.id)) + 1 : 1;
+            schoolData.students.push({ id: newId, name, roll, phone, attendance: {} });
+            saveData();
+            alert('✅ Student Added!');
+            document.getElementById('newName').value = '';
+            document.getElementById('newRoll').value = '';
+            document.getElementById('newPhone').value = '';
+            loadStudents();
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify(schoolData, null, 2);
+            const blob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${schoolData.schoolName}_${schoolData.className}_backup.json`;
+            a.click();
+        }
+
+        function exportCSV() {
+            let csv = 'Name,Roll,Phone,Date,Status\n';
+            schoolData.students.forEach(s => {
+                Object.entries(s.attendance || {}).forEach(([date, status]) => {
+                    csv += `"${s.name}",${s.roll},${s.phone},${date},${status}\n`;
+                });
+            });
+            const blob = new Blob([csv], {type: 'text/csv'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${schoolData.schoolName}_attendance.csv`;
+            a.click();
+        }
+
+        function importData() {
+            const file = document.getElementById('importFile').files[0];
+            if(!file) return alert('File select karo!');
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    schoolData = JSON.parse(e.target.result);
+                    saveData();
+                    alert('✅ Data Restored!');
+                    location.reload();
+                } catch(err) {
+                    alert('❌ Invalid file!');
+                }
+            };
+            reader.readAsText(file);
+        }
+    </script>
+</body>
+</html>
